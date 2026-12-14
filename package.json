@@ -25,7 +25,7 @@
   },
   "scripts": {
     "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
-    "test": "npm run build && node --test test/rules.test.mjs test/cli.test.mjs",
+    "test": "npm run build && node --test test/rules.test.mjs test/cli.test.mjs test/release-gating.test.mjs",
     "prepublishOnly": "npm test"
   },
   "keywords": [

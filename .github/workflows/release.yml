@@ -2,18 +2,30 @@ name: release
 # Publishes mcp-tools-lint to npm WITH PROVENANCE: npm records a signed statement that this version was built from this
 # repository, by this workflow, at this commit (https://docs.npmjs.com/generating-provenance-statements).
 #
-# It runs only when the owner publishes a GitHub release (tag v<version>) or starts it by hand. Nothing here runs on a
-# push or a pull request. It needs the repository secret NPM_TOKEN (a granular npm token of the owner's account, with
-# publish rights on mcp-tools-lint only). If npm "trusted publishing" is set up for this repository instead, delete the
-# NODE_AUTH_TOKEN line: id-token: write is what both need. See RELEASING.md.
+# Release gating (owner's release-hardening brief of 2026-12-14, item 6):
+#   - it runs ONLY by hand, for a v<version> tag that already exists on main. A pushed tag, a push or a pull request
+#     runs nothing here;
+#   - it runs in the GitHub environment "npm", whose required reviewer the owner sets: nothing is published until a
+#     person approves the run;
+#   - it publishes through npm TRUSTED PUBLISHING, bound on npmjs.com to this repository, this workflow file and the
+#     environment "npm". No npm token is stored anywhere, so a publish from any other workflow, environment or
+#     machine is refused once the package disallows tokens (RELEASING.md);
+#   - before anything is built it refuses a release with any commit that reached main without a merged pull request,
+#     or that is not signed (scripts/release-commit-check.mjs).
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release tag, v<package.json version>, already pushed and on main'
+        required: true
+      since:
+        description: 'Where the commit check starts (a tag or sha); default: the previous v* tag'
+        required: false
 
 permissions:
   contents: read
-  id-token: write # npm provenance: GitHub's OIDC token signs the statement
+  pull-requests: read
+  id-token: write # trusted publishing and provenance: GitHub's OIDC token
 
 concurrency:
   group: release
@@ -22,20 +34,32 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # The owner can require a reviewer for this environment (Settings → Environments → npm).
     environment: npm
+    env:
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - name: The tag is a v… tag on main, and names this version
+        run: |
+          case "$TAG" in v*) ;; *) echo "::error::release tags start with v"; exit 1 ;; esac
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+          test "${TAG#v}" = "$(node -p "require('./package.json').version")" || { echo "::error::$TAG is not package.json's version"; exit 1; }
+      - name: Every commit reached main through a pull request and is signed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: node scripts/release-commit-check.mjs --to "refs/tags/$TAG" ${SINCE:+--since "$SINCE"}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing (11.5.1 or later), pinned
+        run: npm install -g npm@11.21.3
       - run: npm ci
       - run: npm test
-      - name: The release tag names this version
-        if: github.event_name == 'release'
-        run: test "${GITHUB_REF_NAME#v}" = "$(node -p "require('./package.json').version")"
-      - name: Publish with provenance
+      - name: Publish with provenance, through trusted publishing (no token)
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
