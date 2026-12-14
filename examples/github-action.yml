@@ -1,0 +1,17 @@
+# Lint your MCP server's tool definitions on every pull request.
+# Exits 1 on any high finding, including a definition that drifted from the committed mcp-tools.lock.json.
+name: mcp-tools-lint
+on: [pull_request]
+jobs:
+  lint-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      # A local server over stdio.
+      - run: npx mcp-tools-lint@0.1.0 -- node ./build/server.js
+      # Or a deployed server, with your own token from the repository's secrets:
+      # - run: npx mcp-tools-lint@0.1.0 --header "Authorization: Bearer ${{ secrets.MCP_TOKEN }}" https://staging.example.com/mcp

@@ -1,0 +1,58 @@
+{
+  "tools": [
+    {
+      "name": "create_ticket",
+      "description": "Create a ticket."
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update a ticket.",
+      "inputSchema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "close_all",
+      "description": "Close every ticket.",
+      "inputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "assign_ticket",
+      "description": "Assign a ticket.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "who": {}
+        },
+        "required": [
+          "id",
+          "owner"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

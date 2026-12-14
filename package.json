@@ -1,0 +1,52 @@
+{
+  "name": "mcp-tools-lint",
+  "version": "0.1.0",
+  "description": "Lint an MCP server's tool definitions: annotations, names, input schemas, drift, and instructions aimed at the model. Calls tools/list only.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mcp-tools-lint": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/rules.test.mjs test/cli.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "lint",
+    "linter",
+    "tools",
+    "cli",
+    "ci"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/augustbrookz/mcp-tools-lint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/augustbrookz/mcp-tools-lint/issues"
+  },
+  "homepage": "https://github.com/augustbrookz/mcp-tools-lint#readme",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3"
+  }
+}
