@@ -5,9 +5,11 @@ does, names that collide, input schemas that accept anything, definitions that c
 description text that gives the model orders.
 
 ```sh
-npx mcp-tools-lint https://your-server.example.com/mcp
-npx mcp-tools-lint -- node ./build/server.js
+npx mcp-tools-lint@0.1.0 https://your-server.example.com/mcp
+npx mcp-tools-lint@0.1.0 -- node ./build/server.js
 ```
+
+Pin the version, as above, and review each new release (its changelog and provenance, see [RELEASING.md](RELEASING.md)) before you upgrade.
 
 **What it does not do.** It reads the tool list your server returns (`tools/list`) and checks the definitions as
 written. It never calls a tool, and it does not test how your server behaves against a live system: a tool marked
@@ -26,7 +28,7 @@ that server only. It sends nothing anywhere else: no telemetry, no usage count.
 ## Install
 
 ```sh
-npm install --save-dev mcp-tools-lint    # or run it with npx
+npm install --save-dev --save-exact mcp-tools-lint@0.1.0    # or run it with npx, pinned as above
 ```
 
 Node 18.17 or later. No runtime dependencies.
