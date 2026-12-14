@@ -1,0 +1,41 @@
+name: release
+# Publishes mcp-tools-lint to npm WITH PROVENANCE: npm records a signed statement that this version was built from this
+# repository, by this workflow, at this commit (https://docs.npmjs.com/generating-provenance-statements).
+#
+# It runs only when the owner publishes a GitHub release (tag v<version>) or starts it by hand. Nothing here runs on a
+# push or a pull request. It needs the repository secret NPM_TOKEN (a granular npm token of the owner's account, with
+# publish rights on mcp-tools-lint only). If npm "trusted publishing" is set up for this repository instead, delete the
+# NODE_AUTH_TOKEN line: id-token: write is what both need. See RELEASING.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # npm provenance: GitHub's OIDC token signs the statement
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # The owner can require a reviewer for this environment (Settings → Environments → npm).
+    environment: npm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - name: The release tag names this version
+        if: github.event_name == 'release'
+        run: test "${GITHUB_REF_NAME#v}" = "$(node -p "require('./package.json').version")"
+      - name: Publish with provenance
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
